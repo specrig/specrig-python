@@ -143,7 +143,7 @@ case. Here the engine was built at import, with the address it was given, so the
 address is a gate on loopback that the case opens and closes: a refusal reaches
 every connection the service holds and every one it makes, whatever its driver.
 
-**Triggers, not hooks, for a refused table.** Ported from gorib's `sqltest`: a
+**Triggers, not hooks, for a refused table.** Ported from ribora's `sqltest`: a
 trigger refuses in Postgres itself, so every connection meets it — the service's,
 a job's, the case's own — and the service meets the driver's own exception, where
 a hook in SQLAlchemy or Django reaches only the clients that go through it. The
@@ -152,7 +152,7 @@ triggers, and the quota that lets `refuse_after`'s rows through, live in a
 copies, and the reset drops it first. A refusal a step sets before the boot waits
 for the start, since the reset would lift it and the schema may not exist yet.
 
-**One engine, a server half, a dialect each.** As in gorib's `sqltest`: what every
+**One engine, a server half, a dialect each.** As in ribora's `sqltest`: what every
 database does — migrate once, keep the rows, put them back before every case, the
 steps' faults and refusals — is `database.py`; the address chain, the container,
 the database of the run's own, the gate and the sweep are `server.py`, which
@@ -168,7 +168,7 @@ touches nothing else: ~3 ms when nothing changed, against 118–158 ms for trunc
 six tables and writing their rows back. The triggers it drops are those its own writes
 would fire, created again in the `sql_mode` they were made in.
 
-**The harness's MySQL connection checks no foreign keys.** gorib's `sqltest` resets
+**The harness's MySQL connection checks no foreign keys.** ribora's `sqltest` resets
 on a connection it closes afterwards, so that one with the checks off never goes
 back to the pool the service shares. Here the harness's connection is its own and
 never the service's, so it stays open with the checks off: opening one costs ~8 ms,
