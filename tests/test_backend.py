@@ -290,6 +290,15 @@ def test_a_refusal_is_named_by_its_status_and_the_type_the_service_gives_it(body
     assert trace.records()[0].error == refused
 
 
+def test_an_answer_is_named_by_its_status() -> None:
+    from specrig.http import Response
+
+    trace = Trace()
+    exchange(trace, Request("DELETE", "http://testserver/orders/8"), lambda r: (Response(204, {}, b""), "/orders/{id}"))
+
+    assert (trace.records()[0].answered, trace.records()[0].error) == ("HTTP 204", None)
+
+
 def test_a_tunnel_the_proxy_refused_is_named_by_its_origin() -> None:
     assert _named("CONNECT billing.example.com:443 HTTP/1.1") == "https://billing.example.com"
     assert _named("GET http://billing.example.com/x HTTP/1.1") == "GET http://billing.example.com/x"

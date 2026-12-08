@@ -32,7 +32,8 @@ inputs:
           - "reminders.feature: A customer whose invoice is overdue is reminded"
   - message: http GET /reminders/{order}
     branches:
-      - cases:
+      - answered: HTTP 200
+        cases:
           - "history.feature: The last reminder of an order is shown with the day it was sent"
       - refused: HTTP 404 reminder_not_found
         cases:

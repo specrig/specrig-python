@@ -18,7 +18,16 @@ def test_a_trace_comes_out_as_the_record_every_writer_agrees_on(name: str) -> No
         Run(
             run["case"],
             [
-                Record(r["seq"], r["dir"], r["kind"], r["name"], r.get("step", ""), r.get("request"), r.get("error"))
+                Record(
+                    r["seq"],
+                    r["dir"],
+                    r["kind"],
+                    r["name"],
+                    r.get("step", ""),
+                    r.get("request"),
+                    r.get("error"),
+                    r.get("answered"),
+                )
                 for r in run["records"]
             ],
         )

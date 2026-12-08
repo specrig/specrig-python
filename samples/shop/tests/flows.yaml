@@ -17,7 +17,8 @@ inputs:
           - "placing.feature: A paid order has nothing left to pay"
   - message: http GET /api/orders/{order_id}
     branches:
-      - cases:
+      - answered: HTTP 200
+        cases:
           - "placing.feature: A paid order has nothing left to pay"
       - refused: HTTP 404 order_not_found
         cases:
@@ -27,6 +28,7 @@ inputs:
           - "orders.feature: The customer is told to come back while the shop's database is down"
       - sends:
           - http GET /invoices/{orderId}
+        answered: HTTP 200
         cases:
           - "orders.feature: The customer sees what is left to pay"
       - sends:
@@ -48,6 +50,7 @@ inputs:
           http POST /invoices:
             - amount
             - order
+        answered: HTTP 201
         cases:
           - "placing.feature: A placed order is invoiced once the customer has their answer"
 outputs:

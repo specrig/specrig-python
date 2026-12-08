@@ -137,7 +137,16 @@ def exchange(trace: Trace, request: Request, handle: Callable[[Request], tuple[R
         status, body = response.status, response.body
         return response
     finally:
-        trace.end(call, "in", "http", name, _received(request), _refusal(status, body) if status >= 400 else None)
+        refused = status >= 400
+        trace.end(
+            call,
+            "in",
+            "http",
+            name,
+            _received(request),
+            _refusal(status, body) if refused else None,
+            None if refused else f"HTTP {status}",
+        )
 
 
 # As the Go record names a route: parameters without their converters, one that

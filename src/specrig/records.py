@@ -14,6 +14,7 @@ class Record:
     step: str
     request: Any = None
     error: str | None = None
+    answered: str | None = None
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,14 @@ class Trace:
             return self._seq, self._step
 
     def end(
-        self, call: tuple[int, str], dir: str, kind: str, name: str, request: Any = None, error: str | None = None
+        self,
+        call: tuple[int, str],
+        dir: str,
+        kind: str,
+        name: str,
+        request: Any = None,
+        error: str | None = None,
+        answered: str | None = None,
     ) -> None:
         with self._lock:
-            self._records.append(Record(call[0], dir, kind, name, call[1], request, error))
+            self._records.append(Record(call[0], dir, kind, name, call[1], request, error, answered))

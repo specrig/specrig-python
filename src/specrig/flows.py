@@ -23,10 +23,15 @@ class Branch:
     sent: dict[str, list[str]] | None = None
     description: str | None = None
     cases: list[str] = field(default_factory=list)
+    answered: str | None = None
 
     def anchor_in(self, input: Input) -> str:
-        refused = "" if self.refused is None else f" (refused {self.refused})"
-        return f"{input.message} -> {', '.join(self.sends or [])}{refused}"
+        outcome = ""
+        if self.refused is not None:
+            outcome = f" (refused {self.refused})"
+        elif self.answered is not None:
+            outcome = f" (answered {self.answered})"
+        return f"{input.message} -> {', '.join(self.sends or [])}{outcome}"
 
 
 @dataclass
@@ -107,9 +112,11 @@ def build(service: str, runs: Iterable[Run]) -> Doc:
             r = records[i]
             message = f"{r.kind} {r.name}"
             passes = "\n".join(_passes(sent[i]))
-            key = f"{passes}\0{r.error or ''}"
+            key = f"{passes}\0{r.answered or ''}\0{r.error or ''}"
             if key not in branches[message]:
-                branch = Branch(None if passes == "" else passes.split("\n"), r.error or None)
+                branch = Branch(
+                    None if passes == "" else passes.split("\n"), r.error or None, answered=r.answered or None
+                )
                 branches[message][key] = branch
                 received[id(branch)] = _Shape()
                 sent_fields[id(branch)] = {}
@@ -231,7 +238,14 @@ def read(file: Path) -> Doc | None:
         input = Input(str(raw["message"]), raw.get("description"), raw.get("fields"), raw.get("needs"))
         for b in raw.get("branches") or []:
             input.branches.append(
-                Branch(b.get("sends"), b.get("refused"), b.get("sent"), b.get("description"), b.get("cases") or [])
+                Branch(
+                    b.get("sends"),
+                    b.get("refused"),
+                    b.get("sent"),
+                    b.get("description"),
+                    b.get("cases") or [],
+                    b.get("answered"),
+                )
             )
         doc.inputs.append(input)
     outputs = [Output(str(o["message"]), o.get("fields")) for o in data.get("outputs") or []]
@@ -256,6 +270,7 @@ def encode(doc: Doc) -> str:
                         {
                             "sends": branch.sends,
                             "sent": branch.sent,
+                            "answered": branch.answered,
                             "refused": branch.refused,
                             "description": branch.description,
                             "cases": branch.cases,
