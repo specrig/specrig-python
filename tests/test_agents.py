@@ -83,7 +83,7 @@ def test_agents_md_is_judged_as_the_protocols_fixtures_judge_it(file: Path) -> N
 def test_the_mode_table_names_the_cases() -> None:
     rows = agents.mode_rows()
 
-    assert "| spec | `tests/features/**/*.feature` |" in rows
+    assert "| spec | `tests/features/**/*.feature`, and the models of the features in `tests/cells/` |" in rows
     assert rows.count("\n") == len(modes.all()) - 1
 
 

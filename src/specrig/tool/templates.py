@@ -105,7 +105,7 @@ def _slots(service: Service, version: str) -> dict[str, str]:
             "platform owner's whether the rule is in force or not: `tests/internal/harness.py` says both, "
             "and a change there changes what every case means."
         ),
-        "spec-paths": "`tests/features/`, `tests/steps/`",
+        "spec-paths": "`tests/features/`, `tests/cells/`, `tests/steps/`",
         "platform-paths": platform,
         "tasks": "",
         "modes": agents.mode_rows(),
