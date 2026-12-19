@@ -1,7 +1,7 @@
 ## Auditing a specification
 
 What to do when the human asks for an audit of this service's cases, or for a review
-of a feature for completeness. `../../.venv/bin/specrig agents` writes this file with `specrig` 0.4.0, and an
+of a feature for completeness. `../../.venv/bin/specrig agents` writes this file with `specrig` 0.5.0, and an
 edit here is lost on the next run.
 
 The audit reads and runs; it edits nothing, in any mode. Applying a proposal is spec

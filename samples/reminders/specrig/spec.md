@@ -1,7 +1,7 @@
 ## Rule #11 — the specification
 
 Steps 0–2 of Rule #11 in `specrig.md`, for spec mode and the first half of auto mode.
-`../../.venv/bin/specrig agents` writes this file with `specrig` 0.4.0, and an edit here is lost on the next run.
+`../../.venv/bin/specrig agents` writes this file with `specrig` 0.5.0, and an edit here is lost on the next run.
 
 ### 0. When the code came first
 
