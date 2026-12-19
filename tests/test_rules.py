@@ -38,7 +38,8 @@ def test_the_rules_are_the_modes_the_classes_with_the_layout_and_the_areas(tmp_p
 
     assert rules["specrig"] == "rules/1"
     assert [m["name"] for m in rules["modes"]] == [m.name for m in modes.all()]
-    assert {m["name"]: m["allows"] for m in rules["modes"]}["spec"] == "`tests/features/**/*.feature`, and the models of the features in `tests/cells/`"
+    allows = {m["name"]: m["allows"] for m in rules["modes"]}
+    assert allows["spec"] == "`tests/features/**/*.feature`, and the models of the features in `tests/cells/`"
     assert rules["classes"] == [
         {"name": "humans", "patterns": ["CONTRIBUTING.md"]},
         {"name": "generated", "patterns": ["specrig.md", "specrig/", "tests/surface.yaml", "tests/checks.yaml"]},
