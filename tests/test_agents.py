@@ -44,8 +44,8 @@ def test_a_slot_left_out_is_named() -> None:
     slots = filled()
     del slots["binding"]
 
-    with pytest.raises(ValueError, match="rule11 leaves binding unfilled"):
-        agents.render("rule11", slots)
+    with pytest.raises(ValueError, match="redgreen leaves binding unfilled"):
+        agents.render("redgreen", slots)
 
 
 def test_a_slot_no_part_has_is_named() -> None:
@@ -55,9 +55,21 @@ def test_a_slot_no_part_has_is_named() -> None:
 
 def test_an_empty_slot_alone_on_its_line_takes_the_line() -> None:
     assert (
-        "contradictory | a test where the defect is, then the fix. None of the cycle below |\n| a **spike**"
+        "contradictory | a test where the defect is, then the fix. None of the cycle |\n| a **spike**"
         in agents.render("rule11", filled())
     )
+
+
+def test_each_step_is_its_part_whole() -> None:
+    for part in agents.STEPS:
+        text = agents.step(part, filled())
+        assert text == agents.render(part, filled()).rstrip("\n") + "\n", part
+        assert text.startswith("## "), part
+
+
+def test_a_part_that_is_no_step_is_refused() -> None:
+    with pytest.raises(ValueError, match='no step "rule11"'):
+        agents.step("rule11", filled())
 
 
 @pytest.mark.parametrize("file", sorted(FIXTURES.glob("*.yaml")), ids=lambda p: p.name)

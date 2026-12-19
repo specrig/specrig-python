@@ -190,7 +190,7 @@ class Service:
         guard = self.config.get("guard")
         return [str(a) for a in guard] if isinstance(guard, list) and guard else list(GUARD)
 
-    # The commands specrig.md names are run the way the plugin runs the tool.
+    # The commands specrig.md and specrig/ name are run the way the plugin runs the tool.
     def command(self, *args: str) -> str:
         return " ".join([*self.guard(), *args])
 

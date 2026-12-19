@@ -11,6 +11,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
 REFERENCE = "Read @specrig.md before the first edit: Rule #11, and how this service's suite runs."
 
 
+def writes(sign: str) -> str:
+    return "\n".join(f"{sign} {name}" for name in ("specrig.md", *(f"specrig/{part}.md" for part in agents.STEPS)))
+
+
 def copy(fixture: str, tmp_path: Path) -> Path:
     target = tmp_path / fixture
     shutil.copytree(FIXTURES / fixture, target)
@@ -212,7 +216,7 @@ def test_init_writes_an_agents_md_of_the_services_own_that_brings_specrig_md_in(
     assert stub.startswith(f"# AGENTS.md\n\nInstructions for AI coding agents working in gateway.\n\n{REFERENCE}\n")
     assert "\n## This service\n" in stub
     assert agents.verdict(stub) == "ok"
-    assert "+ AGENTS.md\n+ specrig.md" in out
+    assert f"+ AGENTS.md\n{writes('+')}\n" in out
 
 
 def test_init_adds_the_line_that_brings_specrig_md_in_to_the_end_of_an_agents_md_that_lacks_it(tmp_path: Path) -> None:
@@ -237,8 +241,8 @@ def test_init_says_what_is_left_of_an_agents_md_that_still_carries_rule_11(tmp_p
     )
     assert cli.agents_md([str(dir)], Path("/")) == (
         1,
-        "= specrig.md\nError: AGENTS.md still carries Rule #11, which specrig.md holds now: keep the service's own "
-        "sections in it and delete the rest",
+        f"{writes('=')}\nError: AGENTS.md still carries Rule #11, which specrig.md holds now: keep the service's "
+        "own sections in it and delete the rest",
     )
 
 
@@ -255,10 +259,34 @@ def test_specrig_md_holds_nothing_init_was_told_so_agents_writes_it_as_init_did(
     assert "kiosk" not in written
     assert "`make " not in written
     assert written.startswith("# specrig.md\n\n")
+    assert "\n\n\n" not in written
     assert "`.venv/bin/specrig agents`" in written
     assert "`.venv/bin/pytest tests/internal`" in written
-    assert cli.agents_md([str(dir)], Path("/")) == (0, "= specrig.md")
+    assert cli.agents_md([str(dir)], Path("/")) == (0, writes("="))
     assert (dir / "specrig.md").read_text() == written
+
+
+def test_agents_writes_each_step_whole_beside_specrig_md_and_says_whether_it_changed(tmp_path: Path) -> None:
+    dir = copy("fastapi", tmp_path)
+    (dir / "AGENTS.md").write_text(f"{REFERENCE}\n")
+
+    assert cli.agents_md([str(dir)], Path("/")) == (0, writes("+"))
+    for part, want in {
+        "spec": "`.feature` files in `tests/features/`, run by pytest-bdd",
+        "redgreen": "`harness.<neighbour>.reply(method, path, status, body, headers)`",
+        "audit": "`.venv/bin/specrig agents` writes this file with `specrig` ",
+    }.items():
+        written = (dir / "specrig" / f"{part}.md").read_text()
+        assert written.startswith("## "), part
+        assert want in written, part
+        assert "{{" not in written, part
+        assert "## Running" not in written, part
+
+    (dir / "specrig" / "spec.md").write_text("edited\n")
+    assert cli.agents_md([str(dir)], Path("/")) == (
+        0,
+        "= specrig.md\n~ specrig/spec.md\n= specrig/redgreen.md\n= specrig/audit.md",
+    )
 
 
 def test_agents_fails_while_agents_md_does_not_bring_specrig_md_in_and_writes_specrig_md_all_the_same(
@@ -271,7 +299,7 @@ def test_agents_fails_while_agents_md_does_not_bring_specrig_md_in_and_writes_sp
 
     assert code == 1
     assert out.startswith(
-        f"+ specrig.md\nError: AGENTS.md does not bring specrig.md in: add the line\n\n{REFERENCE}\n\n"
+        f"{writes('+')}\nError: AGENTS.md does not bring specrig.md in: add the line\n\n{REFERENCE}\n\n"
     )
     assert (dir / "specrig.md").is_file()
 

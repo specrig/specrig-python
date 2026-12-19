@@ -209,7 +209,7 @@ modes are the other reason: the plugin runs `.venv/bin/specrig rules` on the hos
 the service's directory, is the service's own installed tool and never one
 fetched; `init` writes the path of the environment it ran from where that lies in
 the repository, so a workspace with one environment at its root is named as it
-is. The commands `specrig.md` names follow the same path.
+is. The commands `specrig.md` and `specrig/` name follow the same path.
 
 **No `.env` is read for the service.** Where the service reads one itself —
 python-dotenv, pydantic-settings' `env_file` —, what it holds answers what the

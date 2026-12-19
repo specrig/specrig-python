@@ -15,12 +15,10 @@ specrig agents [dir]
 specrig rules
 
 init lays the harness out beside a service; surface writes tests/surface.yaml and
-tests/checks.yaml from the service's code; agents writes specrig.md, Rule #11 for
-the service, and fails while AGENTS.md does not bring it in; rules prints the
-service's Rule #11 rules, rules/1, in its directory, for the plugin that enforces
-the modes."""
-
-WRITTEN = {"created": "+ specrig.md", "rewritten": "~ specrig.md", "current": "= specrig.md"}
+tests/checks.yaml from the service's code; agents writes specrig.md and specrig/,
+Rule #11 for the service, and fails while AGENTS.md does not bring specrig.md in;
+rules prints the service's Rule #11 rules, rules/1, in its directory, for the
+plugin that enforces the modes."""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,7 +69,7 @@ def agents_md(args: list[str], cwd: Path) -> tuple[int, str]:
         raise ValueError(
             f"there is no AGENTS.md here: `{service.command('init')}` writes one that brings specrig.md in"
         )
-    written = WRITTEN[write_specrig_md(service)]
+    written = write_specrig_md(service)
     verdict = agents.verdict(file.read_text(encoding="utf-8"))
     if verdict == "stale":
         return 1, (
@@ -89,15 +87,19 @@ def agents_md(args: list[str], cwd: Path) -> tuple[int, str]:
 
 
 def write_specrig_md(service: Service) -> str:
-    from .templates import specrig_md
+    from .templates import specrig_files
 
-    body = specrig_md(service, tool_version())
-    file = service.root / "specrig.md"
-    before = file.read_text(encoding="utf-8") if file.is_file() else None
-    if before == body:
-        return "current"
-    file.write_text(body, encoding="utf-8")
-    return "created" if before is None else "rewritten"
+    lines = []
+    for name, body in specrig_files(service, tool_version()).items():
+        file = service.root / name
+        before = file.read_text(encoding="utf-8") if file.is_file() else None
+        if before == body:
+            lines.append(f"= {name}")
+            continue
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(body, encoding="utf-8")
+        lines.append(f"{'+' if before is None else '~'} {name}")
+    return "\n".join(lines)
 
 
 def rewrite(service: Service, found: records.Surface) -> list[str]:

@@ -13,7 +13,7 @@ from .. import surface as records
 from ..code import files, read
 from ..code.index import Code
 from . import agents, templates
-from .cli import WRITTEN, parse, resolve, rewrite, write_specrig_md
+from .cli import parse, resolve, rewrite, write_specrig_md
 from .service import GUARD, Service
 from .templates import Backend, Plan, Resource
 
@@ -212,7 +212,7 @@ def _write(plan: Plan, found: records.Surface) -> list[str]:
         (root / directory).mkdir(parents=True, exist_ok=True)
     service = Service(root)
     lines.append(_agents_md(service, plan.name))
-    lines.append(WRITTEN[write_specrig_md(service)])
+    lines.append(write_specrig_md(service))
     claude = root / "CLAUDE.md"
     if not claude.exists() and not claude.is_symlink():
         claude.symlink_to("AGENTS.md")

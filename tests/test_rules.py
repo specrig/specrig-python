@@ -41,7 +41,7 @@ def test_the_rules_are_the_modes_the_classes_with_the_layout_and_the_areas(tmp_p
     assert {m["name"]: m["allows"] for m in rules["modes"]}["spec"] == "`tests/features/**/*.feature`"
     assert rules["classes"] == [
         {"name": "humans", "patterns": ["CONTRIBUTING.md"]},
-        {"name": "generated", "patterns": ["specrig.md", "tests/surface.yaml", "tests/checks.yaml"]},
+        {"name": "generated", "patterns": ["specrig.md", "specrig/", "tests/surface.yaml", "tests/checks.yaml"]},
         {"name": "platform", "patterns": ["tests/internal/", "specrig.yaml", "AGENTS.md", "CLAUDE.md"]},
         {"name": "cases", "patterns": ["tests/features/**/*.feature"]},
         {"name": "tests", "patterns": ["tests/"]},

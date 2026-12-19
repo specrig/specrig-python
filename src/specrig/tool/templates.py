@@ -75,12 +75,26 @@ def config(guard: list[str]) -> str:
     return f"guard: [{', '.join(guard)}]\n"
 
 
-def specrig_md(service: Service, version: str) -> str:
+def specrig_files(service: Service, version: str) -> dict[str, str]:
+    slots = _slots(service, version)
+    sections = [
+        agents.render("header", slots),
+        agents.render("contributing", slots),
+        "## The short version",
+        agents.render("short", slots),
+        agents.render("rule11", slots),
+        _running(service),
+    ]
+    md = "\n\n".join(section.rstrip("\n") for section in sections) + "\n"
+    return {"specrig.md": md} | {f"specrig/{part}.md": agents.step(part, slots) for part in agents.STEPS}
+
+
+def _slots(service: Service, version: str) -> dict[str, str]:
     platform = "`" + "`, `".join(LAYOUT["platform"]) + "`"
     surface = f"`{service.command('surface')}`"
     writer = f"`{service.command('agents')}`"
     suite = f"`{service.suite()}`"
-    slots = {
+    return {
         "what": "service",
         "writer": writer,
         "version": f"`specrig` {version}",
@@ -97,7 +111,7 @@ def specrig_md(service: Service, version: str) -> str:
         "modes": agents.mode_rows(),
         "platform-files": platform,
         "generated": (
-            f"`tests/surface.yaml` and `tests/checks.yaml` are written by {surface}, `specrig.md` by "
+            f"`tests/surface.yaml` and `tests/checks.yaml` are written by {surface}, `specrig.md` and `specrig/` by "
             f"{writer}, and the structure of `tests/flows.yaml` by every whole run of the suite, in any "
             "mode, and never by hand; its `description` fields are yours in any mode."
         ),
@@ -121,17 +135,6 @@ def specrig_md(service: Service, version: str) -> str:
         ),
         "binding": _BINDING,
     }
-    return (
-        agents.render("header", slots)
-        + "\n"
-        + agents.render("contributing", slots)
-        + "\n## The short version\n\n"
-        + agents.render("short", slots)
-        + "\n"
-        + agents.render("rule11", slots)
-        + "\n"
-        + _running(service)
-    )
 
 
 def reference() -> str:

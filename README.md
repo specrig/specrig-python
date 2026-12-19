@@ -43,7 +43,8 @@ whose modes and `specrig.md` parts are copied into
   with no Go needed.
 - **A protocol for the people and agents who write the cases.** `init` writes
   `specrig.md`, which holds an agent to the order: cases, approval, then code, and
-  one line in the service's `AGENTS.md` brings it in; `specrig agents` rewrites it.
+  the steps under `specrig/`; one line in the service's `AGENTS.md` brings
+  `specrig.md` in, and `specrig agents` rewrites them.
 
 ## Ways in and out
 
@@ -100,8 +101,8 @@ its own.
 | `--failure <name>=<schema>` | the schema of a 5xx it may answer on any route |
 | `--service <name>` | the service's name in its records; the project's name by default |
 
-`init` writes no file that exists, save `specrig.md` and the line an `AGENTS.md`
-lacks. It writes:
+`init` writes no file that exists, save `specrig.md`, those under `specrig/` and
+the line an `AGENTS.md` lacks. It writes:
 
 | file | who changes it |
 |---|---|
@@ -112,7 +113,7 @@ lacks. It writes:
 | `tests/steps/` | the steps |
 | `specrig.yaml`, naming the tool the plugin asks | whoever owns the platform: an area, a client's neighbour |
 | `AGENTS.md`, and `CLAUDE.md` linked to it; to an `AGENTS.md` there already, the line that brings `specrig.md` in | whoever owns the platform: what the service is for |
-| `specrig.md` | nobody: `specrig agents` rewrites it |
+| `specrig.md`, and `specrig/spec.md`, `specrig/redgreen.md` and `specrig/audit.md` for each step | nobody: `specrig agents` rewrites them |
 
 and `tests/surface.yaml` and `tests/checks.yaml`, and adds the harness to the dev
 dependencies of `pyproject.toml` — `[dependency-groups] dev`, or Poetry's dev
@@ -146,11 +147,11 @@ Then:
 ```
 
 The first rewrites `tests/surface.yaml` and `tests/checks.yaml` from the code, the
-second `specrig.md` from `specrig.yaml`, and the third runs the suite and writes
-`tests/flows.yaml`. The suite is a run of its own, named by its path — that
-command, or a test of `tests/internal` an IDE runs: a run of other paths, `pytest`
-in the service's directory say, collects no case and leaves the service's own tests
-as they were. How and where they run — a `Makefile`, `uv run`, a task
+second `specrig.md` and `specrig/` from `specrig.yaml`, and the third runs the
+suite and writes `tests/flows.yaml`. The suite is a run of its own, named by its
+path — that command, or a test of `tests/internal` an IDE runs: a run of other
+paths, `pytest` in the service's directory say, collects no case and leaves the
+service's own tests as they were. How and where they run — a `Makefile`, `uv run`, a task
 runner, CI — is the project's. The `agents` command fails while `AGENTS.md` does
 not bring `specrig.md` in, or still carries Rule #11 from before there was one.
 
@@ -573,10 +574,11 @@ whole cycle without a stop for a human who reviews it all at once.
 | auto | `tests/features/**/*.feature`, the steps and production code — anything but the platform's files |
 
 The platform's files are `tests/internal/`, `specrig.yaml`, `AGENTS.md` and
-`CLAUDE.md`; `specrig.md`, `tests/surface.yaml` and `tests/checks.yaml` are
-generated and open in no mode. The rest of `tests/` — the steps, and the service's
-own unit tests beside them — is the suite's. An **area** is a named set of paths,
-opened in its own modes or granted by the human on top of one:
+`CLAUDE.md`; `specrig.md`, `specrig/`, `tests/surface.yaml` and
+`tests/checks.yaml` are generated and open in no mode. The rest of `tests/` — the
+steps, and the service's own unit tests beside them — is the suite's. An **area**
+is a named set of paths, opened in its own modes or granted by the human on top of
+one:
 
 | area | paths | open in | granted in |
 |---|---|---|---|
@@ -658,10 +660,10 @@ make generate
 make test
 ```
 
-The first rewrites the two samples' `tests/surface.yaml`, `tests/checks.yaml` and
-`specrig.md` through the tool. The second installs the package and its dev group
-into `.venv` with the local Python, 3.11 or later, and runs the tests: the
-records, the contract check, the stand-ins, the protocol's record, agents and
+The first rewrites the two samples' `tests/surface.yaml`, `tests/checks.yaml`,
+`specrig.md` and `specrig/` through the tool. The second installs the package and
+its dev group into `.venv` with the local Python, 3.11 or later, and runs the
+tests: the records, the contract check, the stand-ins, the protocol's record, agents and
 marker fixtures, `rules`, `surface` and `init` over the services in
 `tests/fixtures/fastapi` and `tests/fixtures/django`, what the harness catches,
 run against copies of the samples, then the suites of the two samples in

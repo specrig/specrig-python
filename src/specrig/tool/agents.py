@@ -7,7 +7,8 @@ from importlib.resources import files
 from . import modes
 from .service import Area, allows
 
-PARTS = ("header", "contributing", "short", "rule11", "reference")
+PARTS = ("header", "contributing", "short", "rule11", "spec", "redgreen", "audit", "reference")
+STEPS = ("spec", "redgreen", "audit")
 _HEADING = "## Rule #11 — specification before code"
 _TOKEN = "@specrig.md"
 _SLOT = re.compile(r"\{\{([a-z-]+)\}\}")
@@ -46,6 +47,12 @@ def render(part: str, slots: dict[str, str]) -> str:
     while "\n\n\n" in text:
         text = text.replace("\n\n\n", "\n\n")
     return text
+
+
+def step(part: str, slots: dict[str, str]) -> str:
+    if part not in STEPS:
+        raise ValueError(f'no step "{part}" (have: {", ".join(STEPS)})')
+    return render(part, slots).rstrip("\n") + "\n"
 
 
 def _unknown(slots: dict[str, str]) -> list[str]:
