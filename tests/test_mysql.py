@@ -319,7 +319,7 @@ def test_a_server_whose_user_has_a_password_is_reached_without_tls() -> None:
 
 def test_a_trigger_on_a_table_the_case_left_alone_is_not_created_again() -> None:
     harness = migrated("baseline_trigger_alone")
-    created = "select created from information_schema.triggers where trigger_name = 'vendors_audited'"
+    created = "select created from information_schema.triggers where trigger_schema = database() order by trigger_name"
     before = harness.sql(created)
     harness.sql("insert into states (name) values ('extra')")
     time.sleep(0.02)

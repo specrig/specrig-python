@@ -25,7 +25,7 @@ def filled() -> dict[str, str]:
         "generated": "",
         "tool": "specrig",
         "config": "`specrig.yaml`",
-        "areas": "| flows | `tests/flows.yaml` | spec, redgreen, platform | — |",
+        "areas": "| deps | `pyproject.toml` | platform | redgreen |",
         "cases": "`.feature` files in `tests/features/`",
         "contracts": "",
         "describes": "",

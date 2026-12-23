@@ -266,6 +266,25 @@ def test_specrig_md_holds_nothing_init_was_told_so_agents_writes_it_as_init_did(
     assert (dir / "specrig.md").read_text() == written
 
 
+def test_specrig_md_records_what_the_cases_run_without_what_never_counts_as_run(tmp_path: Path) -> None:
+    dir = copy("fastapi", tmp_path)
+    (dir / "AGENTS.md").write_text(f"{REFERENCE}\n")
+
+    cli.agents_md([str(dir)], Path("/"))
+    assert "`.venv/bin/coverage run --source=. -m pytest tests/internal`" in (dir / "specrig.md").read_text()
+
+    (dir / "conftest.py").write_text("")
+    (dir / "migrations").mkdir()
+    (dir / "alembic.ini").write_text(
+        "[alembic]\nscript_location = %(here)s/migrations\nfile_template = %%(year)d_%%(slug)s\n"
+    )
+    cli.agents_md([str(dir)], Path("/"))
+    assert (
+        '`.venv/bin/coverage run --source=. --omit="conftest.py,migrations/*" -m pytest tests/internal`'
+        in (dir / "specrig.md").read_text()
+    )
+
+
 def test_agents_writes_each_step_whole_beside_specrig_md_and_says_whether_it_changed(tmp_path: Path) -> None:
     dir = copy("fastapi", tmp_path)
     (dir / "AGENTS.md").write_text(f"{REFERENCE}\n")

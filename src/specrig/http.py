@@ -137,16 +137,7 @@ def exchange(trace: Trace, request: Request, handle: Callable[[Request], tuple[R
         status, body = response.status, response.body
         return response
     finally:
-        refused = status >= 400
-        trace.end(
-            call,
-            "in",
-            "http",
-            name,
-            _received(request),
-            _refusal(status, body) if refused else None,
-            None if refused else f"HTTP {status}",
-        )
+        trace.end(call, "in", "http", name, _received(request), *outcome(status, body))
 
 
 # As the Go record names a route: parameters without their converters, one that
@@ -167,11 +158,16 @@ def _received(request: Request) -> Any:
     return asked or None
 
 
-# A framework's own problem types are links to the RFC, which name no refusal.
-def _refusal(status: int, body: bytes) -> str:
-    refusal = f"HTTP {status}"
+NO_ANSWER = "no answer"
+
+
+# A record's error and answered. A framework's own problem types are links to the RFC, which name no refusal.
+def outcome(status: int, body: bytes) -> tuple[str | None, str | None]:
+    named = f"HTTP {status}"
+    if status < 400:
+        return None, named
     answer = decoded(body)
     kind = answer.get("type") if isinstance(answer, dict) else None
     if isinstance(kind, str) and kind != "" and not _SCHEME.match(kind):
-        return f"{refusal} {kind}"
-    return refusal
+        return f"{named} {kind}", None
+    return named, None

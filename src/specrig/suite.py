@@ -11,7 +11,7 @@ import pytest
 from pytest_bdd import when
 from pytest_bdd.feature import get_features
 
-from . import flows
+from . import broken, flows
 from . import run as runs
 from .records import Record, Run
 from .rig import Rig
@@ -61,15 +61,10 @@ class _Suite:
                         return False
         return bool(self.ran)
 
-    def write(self) -> str | None:
-        if not self.whole():
-            return None
-        if flows.write(self.root / "tests" / "flows.yaml", self.harness.service, self.runs) > 0:
-            return (
-                "tests/flows.yaml: some descriptions lost their anchor — delete them or move them "
-                "under the input or branch they belong to now"
-            )
-        return None
+    def write(self) -> None:
+        if self.whole():
+            at = broken.directory() or self.root / "tests"
+            flows.write(at / "flows.yaml", self.harness.service, self.runs)
 
 
 _suites: dict[Path, _Suite] = {}
@@ -92,6 +87,7 @@ def _open(root: Path, config: pytest.Config) -> _Suite:
         )
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
+    broken.install()
     module = importlib.import_module("tests.internal.harness")
     harness = getattr(module, "Harness", None)
     if not isinstance(harness, type) or not issubclass(harness, Rig):
@@ -148,6 +144,13 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
     if root is not None and root not in _suites and collection_path.resolve() == root / "tests" / "internal":
         return True
     return None
+
+
+# A test is named by its scenario, so `-k orders.feature` would find none of the file's cases.
+def pytest_itemcollected(item: pytest.Item) -> None:
+    template = _template(getattr(item, "function", None))
+    if template is not None:
+        item.extra_keyword_matches.add(Path(template.feature.filename).name)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -224,12 +227,7 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
 def pytest_sessionfinish(session: pytest.Session) -> None:
     try:
         for suite in _suites.values():
-            wrong = suite.write()
-            if wrong is not None:
-                reporter = session.config.pluginmanager.get_plugin("terminalreporter")
-                if reporter is not None:
-                    reporter.write_line(f"Error: {wrong}", red=True)
-                session.exitstatus = pytest.ExitCode.TESTS_FAILED
+            suite.write()
     finally:
         runs.end()
 

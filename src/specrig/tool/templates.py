@@ -93,13 +93,12 @@ def _slots(service: Service, version: str) -> dict[str, str]:
     platform = "`" + "`, `".join(LAYOUT["platform"]) + "`"
     surface = f"`{service.command('surface')}`"
     writer = f"`{service.command('agents')}`"
-    suite = f"`{service.suite()}`"
     return {
         "what": "service",
         "writer": writer,
         "version": f"`specrig` {version}",
         "cut": "`tests/internal/harness.py`",
-        "validate": suite,
+        "validate": f"the cases of what it changes, `{service.suite()} -k <file>.feature`",
         "boundary": (
             "What a case may stand in for, and what the service is answered with when it boots, are the "
             "platform owner's whether the rule is in force or not: `tests/internal/harness.py` says both, "
@@ -112,8 +111,7 @@ def _slots(service: Service, version: str) -> dict[str, str]:
         "platform-files": platform,
         "generated": (
             f"`tests/surface.yaml` and `tests/checks.yaml` are written by {surface}, `specrig.md` and `specrig/` by "
-            f"{writer}, and the structure of `tests/flows.yaml` by every whole run of the suite, in any "
-            "mode, and never by hand; its `description` fields are yours in any mode."
+            f"{writer}, and `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand."
         ),
         "tool": "specrig",
         "config": "`specrig.yaml`",
@@ -196,6 +194,8 @@ needs a fixed date sets it in its own `Given` with `harness.clock.set()`."""
 
 
 def _running(service: Service) -> str:
+    unrecorded = service.unrecorded()
+    omit = f' --omit="{",".join(unrecorded)}"' if unrecorded else ""
     return f"""## Running
 
 `{service.suite()}` runs the suite with the Python on this machine, as an IDE runs
@@ -204,8 +204,13 @@ rewrites `tests/surface.yaml` and `tests/checks.yaml` from the code. A project t
 rewrites the records in CI and then runs `git diff --exit-code` sees a record that
 fell behind as a diff.
 
+Where coverage.py is installed, `{service.beside("coverage")} run --source=.{omit} -m pytest tests/internal`
+and then `{service.beside("coverage")} xml -o <file>` record what the cases run of the service's
+code, for `specrig-cells --coverage <file> .`; the file and `.coverage` stay out of the
+repository. A service on SQLAlchemy's asyncio adds `--concurrency=greenlet,thread` to
+`run`: without it lines after a query count as not run. A file nothing imported is
+recorded only where its directory has an `__init__.py`.
+
 `tests/flows.yaml` is what the cases make the service send: every `When` step's call is
-an input, and what left the service after it is what it sent. Only the `description`
-fields are written by hand: they survive a rewrite, and one whose step is gone moves to
-`orphaned` and fails the run until it is moved or deleted.
+an input, and what left the service after it is what it sent.
 """

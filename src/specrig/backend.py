@@ -120,6 +120,7 @@ class Backend(StandIn):
         asked = http.query(request.search())
         body = http.decoded(request.body)
         call = self._trace.begin()
+        error, answered = http.NO_ANSWER, None
         try:
             received = Received(method, path, asked, body)
             self._received.append(received)
@@ -127,10 +128,12 @@ class Backend(StandIn):
                 self._violations.extend(self._checked.request(method, path, body))
             if _pick(_declared(self._timeouts, method, path), asked, lambda q: q) is not None:
                 raise Unreachable(f"{self.name} did not answer {key} in time", timed_out=True)
-            return self._fulfil(received, key + request.search())
+            response = self._fulfil(received, key + request.search())
+            error, answered = http.outcome(response.status, response.body)
+            return response
         finally:
             name = self._checked.name(method, path) if self._checked is not None else key
-            self._trace.end(call, "out", "http", name, body)
+            self._trace.end(call, "out", "http", name, body, error, answered)
 
     def _fulfil(self, received: Received, asked: str) -> Response:
         method, path = received.method, received.path

@@ -87,6 +87,24 @@ def test_a_request_is_named_by_the_route_of_the_neighbours_contract() -> None:
     assert [r.name for r in trace.records()] == ["GET /invoices/{orderId}"]
 
 
+def test_a_request_is_traced_with_what_it_was_answered() -> None:
+    backend, trace = billing()
+    backend.reply("GET", "/invoices/7", 200, INVOICE)
+    backend.reply("GET", "/invoices/8", 404, {"type": "invoice_not_found"})
+    backend.time_out("GET", "/invoices/9")
+
+    get(backend, "/invoices/7")
+    get(backend, "/invoices/8")
+    with pytest.raises(Unreachable):
+        get(backend, "/invoices/9")
+
+    assert [(r.answered, r.error) for r in trace.records()] == [
+        ("HTTP 200", None),
+        (None, "HTTP 404 invoice_not_found"),
+        (None, "no answer"),
+    ]
+
+
 @pytest.mark.parametrize("library", ["httpx", "httpx2", "requests"])
 def test_the_headers_of_a_reply_reach_the_client_that_asked(stood_in: Backend, library: str) -> None:
     stood_in.reply("GET", "/invoices/7", 200, INVOICE, {"Retry-After": "30", "X-Trace": "abc"})

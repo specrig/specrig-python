@@ -42,7 +42,17 @@ def test_the_rules_are_the_modes_the_classes_with_the_layout_and_the_areas(tmp_p
     assert allows["spec"] == "`tests/features/**/*.feature`, and the models of the features in `tests/cells/`"
     assert rules["classes"] == [
         {"name": "humans", "patterns": ["CONTRIBUTING.md"]},
-        {"name": "generated", "patterns": ["specrig.md", "specrig/", "tests/surface.yaml", "tests/checks.yaml"]},
+        {
+            "name": "generated",
+            "patterns": [
+                "specrig.md",
+                "specrig/",
+                "tests/rules.md",
+                "tests/surface.yaml",
+                "tests/checks.yaml",
+                "tests/flows.yaml",
+            ],
+        },
         {"name": "platform", "patterns": ["tests/internal/", "specrig.yaml", "AGENTS.md", "CLAUDE.md"]},
         {"name": "cases", "patterns": ["tests/cells/", "tests/features/**/*.feature"]},
         {"name": "tests", "patterns": ["tests/"]},
@@ -55,7 +65,6 @@ def test_the_rules_are_the_modes_the_classes_with_the_layout_and_the_areas(tmp_p
             "modes": ["platform"],
             "grant": ["redgreen"],
         },
-        {"name": "flows", "paths": ["tests/flows.yaml"], "modes": ["spec", "redgreen", "platform"]},
         {"name": "steps", "paths": ["tests/steps/"], "grant": ["platform"]},
         {"name": "gen", "paths": ["app/gen/"], "modes": []},
     ]
@@ -67,7 +76,7 @@ def test_an_area_closed_in_every_mode_is_printed_as_an_empty_list(tmp_path: Path
     )
 
     assert printed["areas"][-1]["modes"] == []
-    assert "modes" not in printed["areas"][2]
+    assert "modes" not in printed["areas"][1]
 
 
 def test_an_area_naming_a_mode_the_table_does_not_have_is_refused_by_its_name(tmp_path: Path) -> None:

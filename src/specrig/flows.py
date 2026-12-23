@@ -10,10 +10,7 @@ from .records import Run
 
 FORMAT = "flows/2"
 
-_HEADER = (
-    "# Generated from the component suite by specrig: every whole run rewrites the\n"
-    "# structure; only the description fields are yours.\n"
-)
+_HEADER = "# Generated from the component suite by specrig: every whole run rewrites it.\n"
 
 
 @dataclass
@@ -21,42 +18,31 @@ class Branch:
     sends: list[str] | None = None
     refused: str | None = None
     sent: dict[str, list[str]] | None = None
-    description: str | None = None
     cases: list[str] = field(default_factory=list)
     answered: str | None = None
 
-    def anchor_in(self, input: Input) -> str:
+    def spelled(self) -> str:
         outcome = ""
         if self.refused is not None:
             outcome = f" (refused {self.refused})"
         elif self.answered is not None:
             outcome = f" (answered {self.answered})"
-        return f"{input.message} -> {', '.join(self.sends or [])}{outcome}"
+        return f"{', '.join(self.sends or [])}{outcome}"
 
 
 @dataclass
 class Input:
     message: str
-    description: str | None = None
     fields: list[str] | None = None
     needs: dict[str, list[str]] | None = None
     branches: list[Branch] = field(default_factory=list)
-
-    def anchor(self) -> str:
-        return self.message
 
 
 @dataclass
 class Output:
     message: str
     fields: list[str] | None = None
-
-
-@dataclass
-class Orphan:
-    anchor: str
-    description: str | None = None
-    title: str | None = None
+    answers: list[str] | None = None
 
 
 @dataclass
@@ -65,7 +51,6 @@ class Doc:
     specrig: str = FORMAT
     inputs: list[Input] = field(default_factory=list)
     outputs: list[Output] | None = None
-    orphaned: list[Orphan] | None = None
 
 
 @dataclass
@@ -79,6 +64,7 @@ def build(service: str, runs: Iterable[Run]) -> Doc:
     branches: dict[str, dict[str, Branch]] = {}
     fields: dict[str, set[str]] = {}
     outputs: dict[str, set[str]] = {}
+    answers: dict[str, set[str]] = {}
     received: dict[int, _Shape] = {}
     sent_fields: dict[int, dict[str, set[str]]] = {}
 
@@ -105,6 +91,7 @@ def build(service: str, runs: Iterable[Run]) -> Doc:
                 _paths(r.request, fields[message])
             elif r.dir == "out":
                 _paths(r.request, outputs.setdefault(message, set()))
+                answers.setdefault(message, set()).update(a for a in (r.error, r.answered) if a)
                 if last >= 0 and acting(r):
                     sent[last].append(message)
                     _paths(r.request, carried[last].setdefault(message, set()))
@@ -141,10 +128,13 @@ def build(service: str, runs: Iterable[Run]) -> Doc:
             branch.cases = sorted(branch.cases)
             kept = {to: sorted(set_) for to, set_ in sorted(sent_fields[id(branch)].items()) if set_}
             branch.sent = kept or None
-        input.branches = sorted(branches[message].values(), key=lambda b: b.anchor_in(input))
+        input.branches = sorted(branches[message].values(), key=Branch.spelled)
         doc.inputs.append(input)
     if outputs:
-        doc.outputs = [Output(message, sorted(outputs[message]) or None) for message in sorted(outputs)]
+        doc.outputs = [
+            Output(message, sorted(outputs[message]) or None, sorted(answers[message]) or None)
+            for message in sorted(outputs)
+        ]
     return doc
 
 
@@ -195,66 +185,6 @@ def _paths(body: Any, into: set[str], prefix: str = "") -> None:
         into.add(prefix)
 
 
-def reconcile(old: Doc | None, fresh: Doc) -> Doc:
-    prose: dict[str, str] = {}
-    for input in old.inputs if old else []:
-        if input.description is not None:
-            prose[input.anchor()] = input.description
-        for branch in input.branches:
-            if branch.description is not None:
-                prose[branch.anchor_in(input)] = branch.description
-    orphaned: list[Orphan] = []
-    for orphan in (old.orphaned or []) if old else []:
-        if orphan.anchor in prose:
-            orphaned.append(orphan)
-        elif orphan.description is not None:
-            prose[orphan.anchor] = orphan.description
-    used: set[str] = set()
-    for input in fresh.inputs:
-        if input.anchor() in prose:
-            input.description = prose[input.anchor()]
-            used.add(input.anchor())
-        for branch in input.branches:
-            if branch.anchor_in(input) in prose:
-                branch.description = prose[branch.anchor_in(input)]
-                used.add(branch.anchor_in(input))
-    for anchor in sorted(prose):
-        if anchor not in used:
-            orphaned.append(Orphan(anchor, prose[anchor]))
-    fresh.orphaned = orphaned or None
-    return fresh
-
-
-def read(file: Path) -> Doc | None:
-    data = _yaml.read(file)
-    if not isinstance(data, dict):
-        return None
-    version = str(data.get("specrig", FORMAT))
-    kind, _, n = version.partition("/")
-    if kind != "flows" or not n.isdigit() or not 1 <= int(n) <= int(FORMAT.partition("/")[2]):
-        raise ValueError(f"{file} is {version}, and this writer reads up to {FORMAT}")
-    doc = Doc(str(data.get("service", "")), version)
-    for raw in data.get("inputs") or []:
-        input = Input(str(raw["message"]), raw.get("description"), raw.get("fields"), raw.get("needs"))
-        for b in raw.get("branches") or []:
-            input.branches.append(
-                Branch(
-                    b.get("sends"),
-                    b.get("refused"),
-                    b.get("sent"),
-                    b.get("description"),
-                    b.get("cases") or [],
-                    b.get("answered"),
-                )
-            )
-        doc.inputs.append(input)
-    outputs = [Output(str(o["message"]), o.get("fields")) for o in data.get("outputs") or []]
-    doc.outputs = outputs or None
-    orphaned = [Orphan(str(o["anchor"]), o.get("description"), o.get("title")) for o in data.get("orphaned") or []]
-    doc.orphaned = orphaned or None
-    return doc
-
-
 def encode(doc: Doc) -> str:
     return _HEADER + _yaml.emit(
         {
@@ -263,7 +193,6 @@ def encode(doc: Doc) -> str:
             "inputs": [
                 {
                     "message": input.message,
-                    "description": input.description,
                     "fields": input.fields,
                     "needs": input.needs,
                     "branches": [
@@ -272,7 +201,6 @@ def encode(doc: Doc) -> str:
                             "sent": branch.sent,
                             "answered": branch.answered,
                             "refused": branch.refused,
-                            "description": branch.description,
                             "cases": branch.cases,
                         }
                         for branch in input.branches
@@ -280,22 +208,16 @@ def encode(doc: Doc) -> str:
                 }
                 for input in doc.inputs
             ],
-            "outputs": [{"message": o.message, "fields": o.fields} for o in doc.outputs or []],
-            "orphaned": [
-                {"anchor": o.anchor, "title": o.title, "description": o.description} for o in doc.orphaned or []
-            ],
+            "outputs": [{"message": o.message, "fields": o.fields, "answers": o.answers} for o in doc.outputs or []],
         }
     )
 
 
-def write(file: Path, service: str, runs: Iterable[Run]) -> int:
-    old = read(file)
-    fresh = build(service, runs)
-    if not fresh.inputs and not (old.inputs if old else []):
-        return 0
-    merged = reconcile(old, fresh)
-    body = encode(merged)
+def write(file: Path, service: str, runs: Iterable[Run]) -> None:
+    doc = build(service, runs)
+    if not doc.inputs and not file.is_file():
+        return
+    body = encode(doc)
     if not file.is_file() or file.read_text(encoding="utf-8") != body:
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(body, encoding="utf-8")
-    return len(merged.orphaned or [])

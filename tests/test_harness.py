@@ -534,8 +534,9 @@ def test_a_narrowed_run_writes_no_record_and_an_ignored_case_does_not_narrow_one
         },
     )
 
-    code, out, _ = suite(dir, "-k", "cancelled")
+    code, out, results = suite(dir, "-k", "placing.feature")
     assert code == 0, out
+    assert len(results) == 4 and "test_an_order_is_cancelled_by_hand" in results
     assert not (dir / "tests/flows.yaml").exists()
 
     code, out, results = suite(dir)
@@ -711,20 +712,6 @@ def test_the_suite_is_a_run_of_its_own_with_what_the_platform_seeds(tmp_path: Pa
     assert list(results) == ["test_unit"], out
     assert results["test_unit"][0] == "error"
     assert not (dir / "tests/flows.yaml").exists()
-
-
-def test_a_description_whose_anchor_is_gone_fails_the_run(tmp_path: Path) -> None:
-    dir = sample("shop", tmp_path)
-    flows = dir / "tests/flows.yaml"
-    flows.write_text(
-        flows.read_text() + "orphaned:\n  - anchor: http GET /gone\n    description: a route nobody serves\n"
-    )
-
-    code, out, _ = suite(dir)
-
-    assert code == 1
-    assert "Error: tests/flows.yaml: some descriptions lost their anchor" in out
-    assert "  - anchor: http GET /gone\n    description: a route nobody serves\n" in flows.read_text()
 
 
 def test_a_setting_the_harness_answers_and_the_service_does_not_read_stops_the_run(tmp_path: Path) -> None:

@@ -506,7 +506,8 @@ them beside the others; the protocol's `records.md` is what every writer
 agrees on, and its fixtures run here in `tests/test_format.py`. Each is rewritten
 by what has its source, and nothing compares it on the way: a project that
 rewrites them in CI and then runs `git diff --exit-code` sees a record that fell
-behind as a diff.
+behind as a diff. [What else is worth running there](https://github.com/specrig/specrig-go#in-ci)
+is the same for every stack.
 
 **`tests/surface.yaml`** lists what the code can serve and call;
 `specrig surface` writes it from the service's code, read with Python's `ast` and
@@ -551,10 +552,7 @@ problem's `type`; a job that threw by its exception's class, a command by
 Every whole run rewrites it, a failing one included; a run narrowed by a path,
 `-k` or `-m` writes nothing, which the harness tells by the scenarios that ran
 against the scenarios in `tests/features/`, row by row of an outline's examples,
-`@ignore` left out. Only the
-`description` fields are written by hand: they survive a rewrite, and one whose
-step is gone moves to `orphaned`, comes back with its step, and fails the run
-meanwhile.
+`@ignore` left out.
 
 ## The protocol
 
@@ -574,8 +572,8 @@ whole cycle without a stop for a human who reviews it all at once.
 | auto | `tests/features/**/*.feature`, the models of the features in `tests/cells/`, the steps and production code — anything but the platform's files |
 
 The platform's files are `tests/internal/`, `specrig.yaml`, `AGENTS.md` and
-`CLAUDE.md`; `specrig.md`, `specrig/`, `tests/surface.yaml` and
-`tests/checks.yaml` are generated and open in no mode. The models of the features
+`CLAUDE.md`; `specrig.md`, `specrig/`, `tests/rules.md`, `tests/surface.yaml`,
+`tests/checks.yaml` and `tests/flows.yaml` are generated and open in no mode. The models of the features
 in `tests/cells/` are the specification's, like the cases; the rest of `tests/` —
 the steps, and the service's own unit tests beside them — is the suite's. An **area**
 is a named set of paths, opened in its own modes or granted by the human on top of
@@ -584,7 +582,6 @@ one:
 | area | paths | open in | granted in |
 |---|---|---|---|
 | `deps` | `pyproject.toml`, `uv.lock`, `poetry.lock`, `requirements*.txt` | platform | redgreen — a package a step needs is not a platform change |
-| `flows` | `tests/flows.yaml` | every mode — the run writes it, a description is written by hand | — |
 | `steps` | `tests/steps/` | as the table says | platform — steps that follow a harness change |
 
 `specrig.yaml` declares the service's own under `agents.areas`, and replaces a
@@ -623,14 +620,14 @@ the edits are let through, and the plugin says so once.
 ### The model of a feature
 
 Before the cases, spec mode writes the model of the feature to `tests/cells/`,
-one file a feature, committed with the cases: what the feature touches, and an
-answer to each of its cells — a case, another cell, a fact, out of scope, or a
+one file a feature, committed with the cases: the rules it keeps, what it touches, and
+an answer to each of its cells — a case, another cell, a fact, out of scope, or a
 question for the owner. `specrig-cells`, released with
 [specrig-go](https://github.com/specrig/specrig-go/releases) for macOS, Linux and
 Windows with `checksums.txt`, adds the cells of what the feature touches from
 `tests/surface.yaml` and fails while a cell has no answer, a case it names does not
-exist, an `as` names nothing, an `out` does not say whose it is or a question is
-open; with no file named it checks every model of the
+exist, an `as` names nothing, an `out` does not say whose it is, no rule is written or
+a question is open; with no file named it checks every model of the
 service, as the protocol's
 [cells.md](https://github.com/specrig/protocol/blob/main/cells.md) says:
 
@@ -652,6 +649,53 @@ service's directory:
 ```bash
 specrig-cells .
 ```
+
+Where the neighbours are in the same repository, `specrig-cells --system <root> .`
+also asks about each refusal their cases and the service's disagree on.
+
+```bash
+coverage run --source=. -m pytest tests/internal
+```
+
+```bash
+coverage xml -o <file>
+```
+
+record what the cases run of the service's code, with
+[coverage.py](https://coverage.readthedocs.io); `specrig-cells --coverage <file> .` then
+asks about each place no case ran in the code a model names, and lists the rest.
+
+- `--omit="conftest.py,alembic/*"` leaves out what counts as not run whatever the cases
+  are: a `conftest.py` beside the service, and Alembic's migrations, which the harness runs
+  in a process of their own. The command in `specrig.md` names those the service has.
+- A service on SQLAlchemy's asyncio adds `--concurrency=greenlet,thread` to `run`: without
+  it lines after a query count as not run.
+- coverage.py records a file nothing imported only where its directory has an
+  `__init__.py`: elsewhere such a file is missing from the list rather than in it.
+
+```bash
+specrig-cells --breaks --since main --first "pytest -x tests/internal -k refunds.feature" \
+  . -- pytest -x tests/internal
+```
+
+asks what the cases check: it makes each condition the branch changed always true and always
+false and names those no case noticed. Each break runs on the feature's own cases, the command
+of `--first`, and on the whole suite only where they stay green; one a case noticed is not run
+again while the function around it and the tests' lines stand. Without `--since` it
+breaks the code the models name, and with `--coverage <file>` it leaves out what no case ran,
+which has its question already. The files stay as they are and the service is not copied:
+the harness gives Python the broken text as it imports the file. What a process of its own
+imports, as a migration run by Alembic does, is named as not tried.
+`specrig-cells --swap <file>=<other> . -- pytest tests/internal` runs the suite once on a break of your
+own.
+
+```bash
+specrig-cells --rules tests/rules.md .
+```
+
+writes one page from the models and the cases: the rules of every feature, what the
+owner decided, the open questions, and the answers to one kind of cell side by side.
+It is what a reviewer reads first, as a diff, and no mode opens it.
 
 ## Limits
 

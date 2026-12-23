@@ -1,18 +1,19 @@
 from __future__ import annotations
 
 import ast
+import configparser
 import re
 import tomllib
 from dataclasses import dataclass
 from functools import cached_property
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .. import _yaml
 from . import modes
 
 LAYOUT: dict[str, list[str]] = {
-    "generated": ["tests/surface.yaml", "tests/checks.yaml"],
+    "generated": ["tests/surface.yaml", "tests/checks.yaml", "tests/flows.yaml"],
     "platform": ["tests/internal/", "specrig.yaml", "AGENTS.md", "CLAUDE.md"],
     "cases": ["tests/features/**/*.feature"],
     "tests": ["tests/"],
@@ -50,7 +51,6 @@ def _strings(name: str, key: str, value: Any, what: str) -> list[str]:
 
 DEFAULTS = [
     Area("deps", ["pyproject.toml", "uv.lock", "poetry.lock", "requirements*.txt"], ["platform"], ["redgreen"]),
-    Area("flows", ["tests/flows.yaml"], ["spec", "redgreen", "platform"]),
     Area("steps", ["tests/steps/"], None, ["platform"]),
 ]
 
@@ -195,10 +195,22 @@ class Service:
         return " ".join([*self.guard(), *args])
 
     def suite(self) -> str:
+        return f"{self.beside('pytest')} tests/internal"
+
+    # The harness migrates in a process of its own, so a recording has no migration as run.
+    def unrecorded(self) -> list[str]:
+        out = ["conftest.py"] if (self.root / "conftest.py").is_file() else []
+        alembic = configparser.ConfigParser({"here": "."})
+        alembic.read(self.root / "alembic.ini", encoding="utf-8")
+        location = alembic.get("alembic", "script_location", fallback="")
+        if location and (self.root / location).is_dir():
+            out.append(f"{PurePosixPath(location)}/*")
+        return out
+
+    def beside(self, tool: str) -> str:
         guard = self.guard()
         last = guard[-1]
-        runner = last[: -len("specrig")] + "pytest" if last.endswith("specrig") else "pytest"
-        return " ".join([*guard[:-1], runner, "tests/internal"])
+        return " ".join([*guard[:-1], last[: -len("specrig")] + tool if last.endswith("specrig") else tool])
 
 
 def allows(mode: modes.Mode) -> str:
